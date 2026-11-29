@@ -36,10 +36,10 @@ export const PROJECTS: Project[] = [
     image: '/projects/resume-architect.png',
   },
   {
-    id: 'postnode',
+    id: 'portal',
     title: {
-      en: 'PostNode',
-      ar: 'PostNode',
+      en: 'Portal',
+      ar: 'Portal (بوابة نبيه)',
     },
     subtitle: {
       en: 'Serverless Mailbox Hub & Developer API',

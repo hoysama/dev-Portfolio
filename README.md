@@ -43,7 +43,7 @@ I specialize in transforming ambitious visions into resilient, high-performance 
 | المنصة / Platform | الوصف / Overview | الرابط الحي / Live Link |
 | :--- | :--- | :--- |
 | **Resume Architect Pro** | منصة ذكاء اصطناعي لبناء وتقييم السير الذاتية المتوافقة مع معايير الـ ATS العالمية وبوابات دفع إلكترونية متكاملة. <br/> *AI-powered professional resume platform with ATS scoring and payments.* | 🔗 [resumearchitectpro.com](https://resumearchitectpro.com) |
-| **PostNode** | منظومة بريد سحابية فائقة السرعة وبوابة API للمطورين لإدارة وتوجيه البريد وصناديق البريد المؤقتة. <br/> *High-performance email routing and developer temporary mailbox hub.* | 🔗 [portal.nabehapp.com](https://portal.nabehapp.com) • [التوثيق (Docs)](https://docs.nabehapp.com) |
+| **Portal** | منظومة بريد سحابية وبوابة خدمات الـ API للمطورين لإدارة وتوجيه البريد وصناديق البريد المؤقتة. <br/> *High-performance email routing and developer temporary mailbox hub.* | 🔗 [portal.nabehapp.com](https://portal.nabehapp.com) • [التوثيق (Docs)](https://docs.nabehapp.com) |
 | **Pigeon Pedigree Generator** | منصة متخصصة لتوليد ورسم شجرات الأنساب الوراثية حتى 5 أجيال وإصدار شهادات سلالات بدقة متناهية. <br/> *Precision lineage & pedigree calculation engine generating dynamic 5-generation trees.* | 🔗 [pipedigree.win](https://pipedigree.win) |
 | **Nabeh Platform** | البوابة المركزية والمظلة السحابية الشاملة التي تحتضن خدمات المنظومة وبوابات المطورين. <br/> *Unified central ecosystem gateway hosting developer documentation and services.* | 🔗 [nabehapp.com](https://nabehapp.com) |
 

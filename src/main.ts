@@ -22,6 +22,7 @@ const TRANSLATIONS: Record<'ar' | 'en', Record<string, string>> = {
     cta_telegram: 'محادثة مباشرة عبر تليجرام',
     btn_visit: 'زيارة المنصة',
     btn_docs: 'التوثيق',
+    snapshot_refresh: 'تحديث اللقطة الحية',
   },
   en: {
     hud_name: 'Abdullah Ajaj',
@@ -43,6 +44,7 @@ const TRANSLATIONS: Record<'ar' | 'en', Record<string, string>> = {
     cta_telegram: 'Chat on Telegram',
     btn_visit: 'Visit Platform',
     btn_docs: 'Docs',
+    snapshot_refresh: 'Refresh live snapshot',
   },
 };
 
@@ -103,6 +105,106 @@ function applyLanguage(lang: 'ar' | 'en') {
   renderProjectViewer();
 }
 
+// Live Snapshot Loader
+let activeSnapshotObjectUrl: string | null = null;
+
+async function loadLiveSnapshot(
+  projectId: string,
+  img: HTMLImageElement,
+  badge: HTMLElement | null,
+  force = false
+): Promise<void> {
+  if (!img || !projectId) return;
+
+  const labelEl = badge?.querySelector<HTMLElement>('[data-snapshot-label]');
+  const timeEl = badge?.querySelector<HTMLElement>('[data-snapshot-time]');
+  const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+  img.dataset.snapshotRequest = requestId;
+
+  if (badge) {
+    badge.classList.remove('is-live', 'is-fallback', 'is-stale');
+    badge.classList.add('is-updating');
+  }
+  if (labelEl) labelEl.textContent = 'SNAPSHOT';
+  if (timeEl) timeEl.textContent = '';
+
+  try {
+    const query = force ? `?refresh=1&t=${Date.now()}` : '';
+    const res = await fetch(
+      `/api/snapshot/${encodeURIComponent(projectId)}${query}`,
+      { cache: 'no-store' }
+    );
+
+    if (!res.ok) {
+      throw new Error(`Snapshot unavailable (HTTP ${res.status})`);
+    }
+
+    const capturedAt = res.headers.get('X-Snapshot-Captured-At');
+    const stale = res.headers.get('X-Snapshot-Stale') === '1';
+    const blob = await res.blob();
+    const objectUrl = URL.createObjectURL(blob);
+
+    try {
+      const probe = new Image();
+      probe.src = objectUrl;
+      await probe.decode();
+    } catch {
+      URL.revokeObjectURL(objectUrl);
+      throw new Error('Snapshot could not be decoded');
+    }
+
+    if (
+      !img.isConnected ||
+      img.dataset.projectId !== projectId ||
+      img.dataset.snapshotRequest !== requestId
+    ) {
+      URL.revokeObjectURL(objectUrl);
+      return;
+    }
+
+    if (activeSnapshotObjectUrl) {
+      URL.revokeObjectURL(activeSnapshotObjectUrl);
+    }
+    activeSnapshotObjectUrl = objectUrl;
+    img.src = objectUrl;
+
+    if (badge) {
+      badge.classList.remove('is-updating', 'is-fallback');
+      badge.classList.add('is-live');
+      badge.classList.toggle('is-stale', stale);
+    }
+    if (labelEl) labelEl.textContent = 'LIVE';
+
+    if (timeEl && capturedAt) {
+      const capturedDate = new Date(capturedAt);
+      if (!Number.isNaN(capturedDate.getTime())) {
+        const time = capturedDate.toLocaleTimeString(
+          currentLang === 'ar' ? 'ar-SA' : 'en-US',
+          { hour: '2-digit', minute: '2-digit', hour12: false }
+        );
+        timeEl.textContent = `· ${time}`;
+      }
+    }
+
+    if (stale && !force && !img.dataset.snapshotRetried) {
+      img.dataset.snapshotRetried = '1';
+      window.setTimeout(() => {
+        if (img.isConnected && img.dataset.projectId === projectId) {
+          void loadLiveSnapshot(projectId, img, badge);
+        }
+      }, 2_500);
+    }
+  } catch {
+    if (badge) {
+      badge.classList.remove('is-updating', 'is-live', 'is-stale');
+      badge.classList.add('is-fallback');
+    }
+    if (labelEl) labelEl.textContent = 'SNAPSHOT';
+    if (timeEl) timeEl.textContent = '';
+  }
+}
+
 // Render Project Viewer
 function renderProjectViewer() {
   if (!projectTabsContainer || !activeProjectCard || !projectDotsContainer) return;
@@ -136,6 +238,7 @@ function renderProjectViewer() {
   const curr = PROJECTS[activeProjectIndex];
   const visitText = TRANSLATIONS[currentLang].btn_visit;
   const docsText = TRANSLATIONS[currentLang].btn_docs;
+  const refreshText = TRANSLATIONS[currentLang].snapshot_refresh;
 
   const liveLink = curr.liveUrl
     ? `<a href="${curr.liveUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#9068D1] to-[#4A356B] hover:from-[#8862C6] hover:to-[#382654] text-white text-xs font-bold shadow-lg shadow-[#9068D1]/30 transition-all hover:scale-105">
@@ -156,27 +259,42 @@ function renderProjectViewer() {
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
       <!-- Live Screenshot Luxury Frame -->
       <div class="lg:col-span-7">
-        <a href="${curr.liveUrl || '#'}" target="_blank" rel="noopener noreferrer" class="block rounded-2xl overflow-hidden border border-[rgba(144,104,209,0.5)] bg-[#070408] shadow-2xl group hover:border-[#9068D1] transition-all">
-          <div class="h-8 bg-[#110616] border-b border-[rgba(144,104,209,0.3)] flex items-center justify-between px-3.5">
-            <div class="flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#9068D1]/80"></span>
-              <span class="w-2.5 h-2.5 rounded-full bg-[#8862C6]/50"></span>
-              <span class="w-2.5 h-2.5 rounded-full bg-[#4A356B]/60"></span>
+        <div class="relative group">
+          <a href="${curr.liveUrl || '#'}" target="_blank" rel="noopener noreferrer" class="block rounded-2xl overflow-hidden border border-[rgba(144,104,209,0.5)] bg-[#070408] shadow-2xl hover:border-[#9068D1] transition-all">
+            <div class="h-8 bg-[#110616] border-b border-[rgba(144,104,209,0.3)] flex items-center justify-between px-3.5">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#9068D1]/80"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#8862C6]/50"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-[#4A356B]/60"></span>
+              </div>
+              <div class="text-[11px] font-mono text-[#c8b3ec] bg-[#070408]/90 px-3 py-0.5 rounded-full border border-[rgba(144,104,209,0.3)] truncate max-w-[220px]">
+                https://${domainName}
+              </div>
+              <div class="w-6"></div>
             </div>
-            <div class="text-[11px] font-mono text-[#c8b3ec] bg-[#070408]/90 px-3 py-0.5 rounded-full border border-[rgba(144,104,209,0.3)] truncate max-w-[220px]">
-              https://${domainName}
+            <div class="relative overflow-hidden bg-[#070408] aspect-[16/10]">
+              <img 
+                src="${curr.image}" 
+                alt="${curr.title[currentLang]}" 
+                data-project-id="${curr.id}"
+                class="project-shot w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-500"
+                loading="eager"
+              />
+              <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070408]/30 via-transparent to-transparent"></div>
             </div>
-            <div class="w-6"></div>
+          </a>
+
+          <!-- Live snapshot status badge -->
+          <div dir="ltr" class="snapshot-badge is-updating absolute top-12 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#070408]/85 border border-[rgba(144,104,209,0.5)] backdrop-blur-md shadow-lg pointer-events-none">
+            <span class="snapshot-dot"></span>
+            <span class="text-[10px] font-mono font-bold tracking-wider text-white/90" data-snapshot-label>SNAPSHOT</span>
+            <span class="text-[10px] font-mono text-[#c8b3ec]" data-snapshot-time></span>
           </div>
-          <div class="relative overflow-hidden bg-[#070408] aspect-[16/10]">
-            <img 
-              src="${curr.image}" 
-              alt="${curr.title[currentLang]}" 
-              class="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-500"
-              loading="eager"
-            />
-          </div>
-        </a>
+
+          ${curr.liveUrl ? `<button type="button" data-snapshot-refresh class="snapshot-refresh absolute bottom-3 right-3 z-10 w-8 h-8 rounded-full bg-[#070408]/85 hover:bg-[#210D32] border border-[rgba(144,104,209,0.5)] hover:border-[#9068D1] text-[#c8b3ec] hover:text-white flex items-center justify-center backdrop-blur-md shadow-lg transition-all cursor-pointer" title="${refreshText}" aria-label="${refreshText}">
+            <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>` : ''}
+        </div>
       </div>
 
       <!-- Project Details -->
@@ -201,6 +319,23 @@ function renderProjectViewer() {
       </div>
     </div>
   `;
+
+  const shot = activeProjectCard.querySelector<HTMLImageElement>('.project-shot');
+  const snapshotBadge = activeProjectCard.querySelector<HTMLElement>('.snapshot-badge');
+  const refreshBtn =
+    activeProjectCard.querySelector<HTMLButtonElement>('[data-snapshot-refresh]');
+
+  if (shot && curr.liveUrl) {
+    void loadLiveSnapshot(curr.id, shot, snapshotBadge);
+  }
+
+  refreshBtn?.addEventListener('click', () => {
+    if (!shot) return;
+    refreshBtn.classList.add('is-spinning');
+    void loadLiveSnapshot(curr.id, shot, snapshotBadge, true).finally(() => {
+      refreshBtn.classList.remove('is-spinning');
+    });
+  });
 
   // Render Dots
   projectDotsContainer.innerHTML = PROJECTS.map((_, idx) => `

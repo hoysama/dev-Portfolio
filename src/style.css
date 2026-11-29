@@ -318,3 +318,64 @@ html[dir="rtl"] .ui-rail {
   border-color: rgba(144, 104, 209, 0.7);
   box-shadow: 0 0 18px rgba(144, 104, 209, 0.4);
 }
+
+/* Live Snapshot Badge */
+.snapshot-badge {
+  transition: border-color 0.3s ease, background 0.3s ease, opacity 0.3s ease;
+}
+
+.snapshot-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #f59e0b;
+  flex: none;
+}
+
+.snapshot-badge.is-updating .snapshot-dot {
+  animation: snapshotPulse 1.1s ease-in-out infinite;
+}
+
+.snapshot-badge.is-live {
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.snapshot-badge.is-live .snapshot-dot {
+  background: #34d399;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.9);
+  animation: snapshotPulse 2.4s ease-in-out infinite;
+}
+
+.snapshot-badge.is-live.is-stale {
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.snapshot-badge.is-live.is-stale .snapshot-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.8);
+}
+
+.snapshot-badge.is-fallback .snapshot-dot {
+  background: #94a3b8;
+}
+
+@keyframes snapshotPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.72);
+  }
+}
+
+.snapshot-refresh.is-spinning svg {
+  animation: snapshotSpin 0.9s linear infinite;
+}
+
+@keyframes snapshotSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
