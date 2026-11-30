@@ -15,14 +15,19 @@ const TRANSLATIONS: Record<'ar' | 'en', Record<string, string>> = {
       'أهتم بتحويل الرؤى والأفكار الطموحة إلى منصات سحابية رشيقة وموثوقة، وتصميم أنظمة رقمية متكاملة تمنح المشاريع أعلى معايير الاستقرار والسرعة وقابلية التوسع.',
     proj_tag: 'الأعمال والمشاريع',
     proj_title: 'مشاريع ومنصات قيد التشغيل',
-    contact_tag: 'المحطة الختامية',
-    contact_title: 'لنبنِ شيئاً استثنائياً معاً',
-    contact_body:
-      'يسعدني دائماً التواصل حول المشاريع الجديدة، واستشارات المعمارية السحابية، والتعاون الإبداعي.',
-    cta_telegram: 'محادثة مباشرة عبر تليجرام',
     btn_visit: 'زيارة المنصة',
     btn_docs: 'التوثيق',
     snapshot_refresh: 'تحديث اللقطة الحية',
+    pack_tag: 'أعمال مختارة',
+    pack_title: 'أربع منصات. حزمة واحدة.',
+    pack_title_open: 'اختر أحد مشاريعي للاطلاع عليه.',
+    pack_subtitle: 'اسحب شريط الحزمة أو اضغط عليها لفتحها.',
+    pack_subtitle_open: 'كل بطاقة تنقلك إلى قسم المشروع.',
+    pack_hint: 'اسحب أو اضغط',
+    pack_hint_open: 'اختر بطاقة',
+    pack_skip: 'تخطي إلى المشاريع',
+    pack_reopen: 'افتح الحزمة',
+    pack_aria: 'افتح حزمة المشاريع',
   },
   en: {
     hud_name: 'Abdullah Ajaj',
@@ -37,20 +42,40 @@ const TRANSLATIONS: Record<'ar' | 'en', Record<string, string>> = {
       'I specialize in turning ambitious visions into resilient, high-performance cloud platforms and end-to-end software architectures engineered for stability, velocity, and scale.',
     proj_tag: 'Featured Works',
     proj_title: 'Production Platforms in Action',
-    contact_tag: 'Destination',
-    contact_title: "Let's Create Something Extraordinary",
-    contact_body:
-      'Always open for new projects, cloud architecture consulting, and extraordinary collaborations.',
-    cta_telegram: 'Chat on Telegram',
     btn_visit: 'Visit Platform',
     btn_docs: 'Docs',
     snapshot_refresh: 'Refresh live snapshot',
+    pack_tag: 'SELECTED WORKS',
+    pack_title: 'Four platforms. One pack.',
+    pack_title_open: 'Choose one of my projects to explore.',
+    pack_subtitle: 'Swipe the seal or tap the pack to open it.',
+    pack_subtitle_open: 'Each card jumps to its project section.',
+    pack_hint: 'Swipe or tap',
+    pack_hint_open: 'Pick a card',
+    pack_skip: 'Skip to projects',
+    pack_reopen: 'Open the pack',
+    pack_aria: 'Open the project pack',
   },
 };
+
+// Projects stage occupies the final part of the scroll track.
+const PROJECTS_STAGE_START = 0.56;
+const PROJECTS_STAGE_END = 1.0;
 
 let currentLang: 'ar' | 'en' = (localStorage.getItem('preferred_lang') as 'ar' | 'en') || 'ar';
 let activeProjectIndex = 0;
 let scene: ReturnType<typeof init3DScene> | null = null;
+let packSealOpen = false;
+let packTearing = false;
+let packDismissed = false;
+let packVisible = false;
+let packOpenTimer: number | null = null;
+let packDrag: {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  moved: boolean;
+} | null = null;
 
 // DOM elements
 const htmlRoot = document.documentElement;
@@ -66,12 +91,20 @@ const overlays = [
   document.getElementById('ov-hero'),
   document.getElementById('ov-about'),
   document.getElementById('ov-projects'),
-  document.getElementById('ov-contact'),
 ];
 
 const projectTabsContainer = document.getElementById('project-tabs');
 const activeProjectCard = document.getElementById('active-project-card');
 const projectDotsContainer = document.getElementById('project-dots');
+const packOverlay = document.getElementById('ov-pack');
+const packInteraction = document.getElementById('pack-interaction');
+const projectPack = document.getElementById('project-pack');
+const packDeck = document.getElementById('pack-deck');
+const packTitle = document.getElementById('pack-title');
+const packSubtitle = document.getElementById('pack-subtitle');
+const packHintText = document.getElementById('pack-hint-text');
+const packSkip = document.getElementById('pack-skip');
+const packReopen = document.getElementById('pack-reopen');
 
 // Apply Language
 function applyLanguage(lang: 'ar' | 'en') {
@@ -103,6 +136,321 @@ function applyLanguage(lang: 'ar' | 'en') {
   if (hintEl) hintEl.textContent = TRANSLATIONS[lang].hint_text;
 
   renderProjectViewer();
+  renderPackCards();
+  updatePackCopy();
+}
+
+// Project Pack
+const PACK_CARD_IMAGES: Record<string, string> = {
+  'resume-architect-pro': '/projects/resume-architect-live.jpg',
+};
+
+const PACK_CARD_ICONS: string[] = [
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 0 0 2.22 0L21 8M5 19h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v6m0 0-5 5m5-5 5 5M7 15v5m10-5v5M5 20h4m6 0h4"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3 4 7v6c0 5 3.4 7.7 8 9 4.6-1.3 8-4 8-9V7l-8-4Z"/></svg>',
+];
+
+function renderPackCards() {
+  if (!packDeck) return;
+
+  const total = String(PROJECTS.length).padStart(3, '0');
+
+  packDeck.innerHTML = PROJECTS.map((project, index) => {
+    const title = project.title[currentLang];
+    const subtitle = project.subtitle[currentLang];
+    const image = PACK_CARD_IMAGES[project.id] ?? project.image;
+    const numTwo = String(index + 1).padStart(2, '0');
+    const numThree = String(index + 1).padStart(3, '0');
+    const icon = PACK_CARD_ICONS[index % PACK_CARD_ICONS.length];
+
+    return `
+      <button type="button" class="pack-card pack-card--${index % 4}" data-pack-index="${index}" style="--i:${index}" aria-label="${title}">
+        <span class="pack-card-inner">
+          <span class="pack-card-bg-num" aria-hidden="true">${numTwo}</span>
+          <span class="pack-card-sheen" aria-hidden="true"></span>
+          <span class="pack-card-head">
+            <span class="pack-card-icon" aria-hidden="true">${icon}</span>
+          </span>
+          <span class="pack-card-shot">
+            <img src="${image}" alt="" loading="lazy" />
+          </span>
+          <span class="pack-card-body">
+            <span class="pack-card-title">${title}</span>
+            <span class="pack-card-sub">${subtitle}</span>
+          </span>
+          <span class="pack-card-foot" dir="ltr">
+            <span>PRJ ${numThree}/${total}</span>
+            <span>© 2026 AA</span>
+          </span>
+        </span>
+      </button>
+    `;
+  }).join('');
+
+  packDeck.querySelectorAll<HTMLButtonElement>('.pack-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      selectPackProject(Number(card.dataset.packIndex));
+    });
+
+    card.addEventListener('pointermove', (event: PointerEvent) => {
+      if (event.pointerType === 'touch') return;
+      const rect = card.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const px = (event.clientX - rect.left) / rect.width;
+      const py = (event.clientY - rect.top) / rect.height;
+      const rx = (0.5 - py) * 14;
+      const ry = (px - 0.5) * 16;
+      card.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+      card.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+      card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+      card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+    });
+
+    card.addEventListener('pointerleave', () => {
+      card.style.setProperty('--rx', '0deg');
+      card.style.setProperty('--ry', '0deg');
+      card.style.setProperty('--mx', '50%');
+      card.style.setProperty('--my', '20%');
+    });
+  });
+}
+
+function updatePackCopy() {
+  if (!projectPack) return;
+
+  const copy = TRANSLATIONS[currentLang];
+  const isRevealed = packSealOpen;
+  if (packTitle) {
+    packTitle.textContent = isRevealed ? copy.pack_title_open : copy.pack_title;
+  }
+  if (packSubtitle) {
+    packSubtitle.textContent = isRevealed ? copy.pack_subtitle_open : copy.pack_subtitle;
+  }
+  if (packHintText) {
+    packHintText.textContent = isRevealed ? copy.pack_hint_open : copy.pack_hint;
+  }
+  projectPack.setAttribute('aria-label', copy.pack_aria);
+}
+
+function clearPackTimer() {
+  if (packOpenTimer !== null) {
+    window.clearTimeout(packOpenTimer);
+    packOpenTimer = null;
+  }
+}
+
+function openPack() {
+  if (packSealOpen || packTearing || packDismissed || !packInteraction || !projectPack) return;
+
+  packTearing = true;
+  packInteraction.classList.add('is-tearing');
+  projectPack.classList.add('is-tearing');
+  projectPack.style.setProperty('--tear', '1');
+  projectPack.style.setProperty('--tilt-x', '0deg');
+  projectPack.style.setProperty('--tilt-y', '0deg');
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const revealDelay = prefersReduced ? 0 : 480;
+
+  clearPackTimer();
+  packOpenTimer = window.setTimeout(() => {
+    packOpenTimer = null;
+    if (packDismissed) return;
+    packTearing = false;
+    packSealOpen = true;
+    packInteraction.classList.add('is-open');
+    projectPack.classList.add('is-open');
+    projectPack.setAttribute('aria-expanded', 'true');
+    updatePackCopy();
+  }, revealDelay);
+}
+
+function resetPack() {
+  clearPackTimer();
+  packTearing = false;
+  packSealOpen = false;
+  packInteraction?.classList.remove('is-tearing', 'is-open');
+  if (projectPack) {
+    projectPack.classList.remove('is-tearing', 'is-open', 'is-dragging');
+    projectPack.setAttribute('aria-expanded', 'false');
+    projectPack.style.setProperty('--tear', '0');
+    projectPack.style.setProperty('--tear-dir', '1');
+    projectPack.style.setProperty('--tilt-x', '0deg');
+    projectPack.style.setProperty('--tilt-y', '0deg');
+  }
+  packDeck?.querySelectorAll('.pack-card.is-selected').forEach((el) => {
+    el.classList.remove('is-selected');
+  });
+  updatePackCopy();
+}
+
+function dismissPack(selectedIndex?: number) {
+  clearPackTimer();
+  packTearing = false;
+  packDismissed = true;
+  packVisible = false;
+  packOverlay?.classList.remove('is-visible');
+  packOverlay?.setAttribute('aria-hidden', 'true');
+  overlays[2]?.classList.remove('pack-covered');
+  document.body.classList.remove('pack-mode');
+  if (packReopen) packReopen.hidden = false;
+
+  if (selectedIndex !== undefined) {
+    activeProjectIndex = selectedIndex;
+    renderProjectViewer();
+    if (scene) {
+      const targetRatio =
+        PROJECTS_STAGE_START +
+          ((selectedIndex + 0.5) / PROJECTS.length) * (PROJECTS_STAGE_END - PROJECTS_STAGE_START);
+      scene.scrollToStage(targetRatio);
+    }
+  }
+}
+
+function selectPackProject(index: number) {
+  if (!Number.isInteger(index) || index < 0 || index >= PROJECTS.length) return;
+
+  const card = packDeck?.querySelector<HTMLButtonElement>(
+    `.pack-card[data-pack-index="${index}"]`
+  );
+  card?.classList.add('is-selected');
+
+  window.setTimeout(() => dismissPack(index), 220);
+}
+
+function syncPackVisibility(stageIndex: number) {
+  if (packReopen) {
+    packReopen.hidden = !(stageIndex === 2 && packDismissed);
+  }
+  if (!packOverlay) return;
+
+  const shouldShow = stageIndex === 2 && !packDismissed;
+  if (shouldShow === packVisible) return;
+
+  packVisible = shouldShow;
+  packOverlay.classList.toggle('is-visible', shouldShow);
+  packOverlay.setAttribute('aria-hidden', String(!shouldShow));
+  overlays[2]?.classList.toggle('pack-covered', shouldShow);
+  document.body.classList.toggle('pack-mode', shouldShow);
+}
+
+function setupPackInteraction() {
+  if (!projectPack) return;
+
+  projectPack.addEventListener('pointermove', (event: PointerEvent) => {
+    if (packSealOpen || packTearing || packDismissed) return;
+
+    if (packDrag && packDrag.pointerId === event.pointerId) {
+      const dx = event.clientX - packDrag.startX;
+      const dy = event.clientY - packDrag.startY;
+      const rect = projectPack.getBoundingClientRect();
+      const travel = Math.hypot(dx, dy);
+      if (travel > 8) packDrag.moved = true;
+
+      const dir = dx < 0 ? -1 : 1;
+      const progress = Math.min(
+        1,
+        Math.max(0, (travel - 8) / (Math.max(70, rect.width) * 0.55))
+      );
+      projectPack.style.setProperty('--tear-dir', String(dir));
+      projectPack.style.setProperty('--tear', progress.toFixed(3));
+      return;
+    }
+
+    if (event.pointerType === 'touch') return;
+    const rect = projectPack.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const px = (event.clientX - rect.left) / rect.width;
+    const py = (event.clientY - rect.top) / rect.height;
+    const tiltX = (0.5 - py) * 10;
+    const tiltY = (px - 0.5) * 12;
+    projectPack.style.setProperty('--tilt-x', `${tiltX.toFixed(2)}deg`);
+    projectPack.style.setProperty('--tilt-y', `${tiltY.toFixed(2)}deg`);
+    projectPack.style.setProperty('--glare-x', `${(px * 100).toFixed(1)}%`);
+    projectPack.style.setProperty('--glare-y', `${(py * 100).toFixed(1)}%`);
+  });
+
+  projectPack.addEventListener('pointerleave', () => {
+    if (packDrag || packSealOpen || packTearing) return;
+    projectPack.style.setProperty('--tilt-x', '0deg');
+    projectPack.style.setProperty('--tilt-y', '0deg');
+    projectPack.style.setProperty('--glare-x', '50%');
+    projectPack.style.setProperty('--glare-y', '20%');
+  });
+
+  projectPack.addEventListener('pointerdown', (event: PointerEvent) => {
+    if (packSealOpen || packTearing || packDismissed) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+    packDrag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+    };
+    projectPack.classList.add('is-dragging');
+    try {
+      projectPack.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture can fail on older browsers.
+    }
+    event.preventDefault();
+  });
+
+  const finishDrag = (event: PointerEvent) => {
+    if (!packDrag || packDrag.pointerId !== event.pointerId) return;
+
+    const dx = event.clientX - packDrag.startX;
+    const dy = event.clientY - packDrag.startY;
+    const rect = projectPack.getBoundingClientRect();
+    const travel = Math.hypot(dx, dy);
+    const progress = Math.min(
+      1,
+      Math.max(0, (travel - 8) / (Math.max(70, rect.width) * 0.55))
+    );
+    const wasMoved = packDrag.moved;
+    packDrag = null;
+    projectPack.classList.remove('is-dragging');
+
+    try {
+      if (projectPack.hasPointerCapture(event.pointerId)) {
+        projectPack.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Ignore stale pointer capture.
+    }
+
+    if (progress > 0.32 || !wasMoved) {
+      openPack();
+    } else {
+      projectPack.style.setProperty('--tear', '0');
+    }
+  };
+
+  projectPack.addEventListener('pointerup', finishDrag);
+  projectPack.addEventListener('pointercancel', () => {
+    packDrag = null;
+    projectPack.classList.remove('is-dragging');
+    projectPack.style.setProperty('--tear', '0');
+  });
+
+  projectPack.addEventListener('keydown', (event: KeyboardEvent) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openPack();
+    }
+  });
+
+  packSkip?.addEventListener('click', () => dismissPack());
+
+  packReopen?.addEventListener('click', () => {
+    packDismissed = false;
+    resetPack();
+    if (packReopen) packReopen.hidden = true;
+    syncPackVisibility(2);
+  });
 }
 
 // Live Snapshot Loader
@@ -214,7 +562,7 @@ function renderProjectViewer() {
     const isAct = idx === activeProjectIndex;
     return `
       <button class="proj-tab px-4 py-1.5 rounded-full font-medium transition-all cursor-pointer ${
-        isAct ? 'active' : 'text-white/70 hover:text-white'
+        isAct ? 'active' : 'text-zinc-400 hover:text-white'
       }" data-idx="${idx}">
         ${p.title[currentLang]}
       </button>
@@ -228,7 +576,8 @@ function renderProjectViewer() {
       activeProjectIndex = idx;
       renderProjectViewer();
       if (scene) {
-        const targetRatio = 0.45 + ((idx + 0.5) / PROJECTS.length) * (0.80 - 0.45);
+        const targetRatio = PROJECTS_STAGE_START +
+          ((idx + 0.5) / PROJECTS.length) * (PROJECTS_STAGE_END - PROJECTS_STAGE_START);
         scene.scrollToStage(targetRatio);
       }
     });
@@ -241,14 +590,14 @@ function renderProjectViewer() {
   const refreshText = TRANSLATIONS[currentLang].snapshot_refresh;
 
   const liveLink = curr.liveUrl
-    ? `<a href="${curr.liveUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-[#9068D1] to-[#4A356B] hover:from-[#8862C6] hover:to-[#382654] text-white text-xs font-bold shadow-lg shadow-[#9068D1]/30 transition-all hover:scale-105">
+    ? `<a href="${curr.liveUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white hover:bg-zinc-200 text-[#09090B] text-xs font-bold shadow-lg shadow-black/40 transition-all hover:scale-105">
         <span>${visitText}</span>
         <svg class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
       </a>`
     : '';
 
   const docsLink = curr.docsUrl
-    ? `<a href="${curr.docsUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#110616]/80 hover:bg-[#210D32] border border-[rgba(144,104,209,0.4)] text-white/90 text-xs font-medium transition-all">
+    ? `<a href="${curr.docsUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 hover:border-white/30 text-white/90 text-xs font-medium transition-all">
         <span>${docsText}</span>
       </a>`
     : '';
@@ -257,22 +606,22 @@ function renderProjectViewer() {
 
   activeProjectCard.innerHTML = `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-      <!-- Live Screenshot Luxury Frame -->
+      <!-- Live Screenshot Studio Frame -->
       <div class="lg:col-span-7">
         <div class="relative group">
-          <a href="${curr.liveUrl || '#'}" target="_blank" rel="noopener noreferrer" class="block rounded-2xl overflow-hidden border border-[rgba(144,104,209,0.5)] bg-[#070408] shadow-2xl hover:border-[#9068D1] transition-all">
-            <div class="h-8 bg-[#110616] border-b border-[rgba(144,104,209,0.3)] flex items-center justify-between px-3.5">
+          <a href="${curr.liveUrl || '#'}" target="_blank" rel="noopener noreferrer" class="block rounded-2xl overflow-hidden border border-white/15 bg-[#09090B] shadow-2xl hover:border-white/35 transition-all">
+            <div class="h-8 bg-[#121215] border-b border-white/10 flex items-center justify-between px-3.5">
               <div class="flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-[#9068D1]/80"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-[#8862C6]/50"></span>
-                <span class="w-2.5 h-2.5 rounded-full bg-[#4A356B]/60"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-white/35"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-white/20"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-white/12"></span>
               </div>
-              <div class="text-[11px] font-mono text-[#c8b3ec] bg-[#070408]/90 px-3 py-0.5 rounded-full border border-[rgba(144,104,209,0.3)] truncate max-w-[220px]">
+              <div class="text-[11px] font-mono text-zinc-300 bg-[#09090B]/90 px-3 py-0.5 rounded-full border border-white/10 truncate max-w-[220px]">
                 https://${domainName}
               </div>
               <div class="w-6"></div>
             </div>
-            <div class="relative overflow-hidden bg-[#070408] aspect-[16/10]">
+            <div class="relative overflow-hidden bg-[#09090B] aspect-[16/10]">
               <img 
                 src="${curr.image}" 
                 alt="${curr.title[currentLang]}" 
@@ -280,18 +629,18 @@ function renderProjectViewer() {
                 class="project-shot w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-500"
                 loading="eager"
               />
-              <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070408]/30 via-transparent to-transparent"></div>
+              <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090B]/30 via-transparent to-transparent"></div>
             </div>
           </a>
 
           <!-- Live snapshot status badge -->
-          <div dir="ltr" class="snapshot-badge is-updating absolute top-12 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#070408]/85 border border-[rgba(144,104,209,0.5)] backdrop-blur-md shadow-lg pointer-events-none">
+          <div dir="ltr" class="snapshot-badge is-updating absolute top-12 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#09090B]/85 border border-white/15 backdrop-blur-md shadow-lg pointer-events-none">
             <span class="snapshot-dot"></span>
             <span class="text-[10px] font-mono font-bold tracking-wider text-white/90" data-snapshot-label>SNAPSHOT</span>
-            <span class="text-[10px] font-mono text-[#c8b3ec]" data-snapshot-time></span>
+            <span class="text-[10px] font-mono text-zinc-400" data-snapshot-time></span>
           </div>
 
-          ${curr.liveUrl ? `<button type="button" data-snapshot-refresh class="snapshot-refresh absolute bottom-3 right-3 z-10 w-8 h-8 rounded-full bg-[#070408]/85 hover:bg-[#210D32] border border-[rgba(144,104,209,0.5)] hover:border-[#9068D1] text-[#c8b3ec] hover:text-white flex items-center justify-center backdrop-blur-md shadow-lg transition-all cursor-pointer" title="${refreshText}" aria-label="${refreshText}">
+          ${curr.liveUrl ? `<button type="button" data-snapshot-refresh class="snapshot-refresh absolute bottom-3 right-3 z-10 w-8 h-8 rounded-full bg-[#09090B]/85 hover:bg-white/15 border border-white/15 hover:border-white/35 text-zinc-300 hover:text-white flex items-center justify-center backdrop-blur-md shadow-lg transition-all cursor-pointer" title="${refreshText}" aria-label="${refreshText}">
             <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           </button>` : ''}
         </div>
@@ -299,17 +648,17 @@ function renderProjectViewer() {
 
       <!-- Project Details -->
       <div class="lg:col-span-5 space-y-4 text-start">
-        <div class="flex items-center justify-between border-b border-[rgba(144,104,209,0.25)] pb-3">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3">
           <span class="luxury-pill text-[11px] font-bold text-white">
             <span class="grad">LIVE SYSTEM</span>
           </span>
-          <span class="text-xs font-mono text-[#c8b3ec]">0${activeProjectIndex + 1} / 0${PROJECTS.length}</span>
+          <span class="text-xs font-mono text-zinc-400">0${activeProjectIndex + 1} / 0${PROJECTS.length}</span>
         </div>
 
         <div>
           <h3 class="text-2xl sm:text-3xl font-bold text-white mb-2 shadow-title">${curr.title[currentLang]}</h3>
-          <p class="text-xs font-semibold text-[#9068D1] mb-2 font-mono">${curr.subtitle[currentLang]}</p>
-          <p class="text-xs sm:text-sm text-white/80 leading-relaxed font-light">${curr.description[currentLang]}</p>
+          <p class="text-xs font-semibold text-zinc-300 mb-2 font-mono">${curr.subtitle[currentLang]}</p>
+          <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed font-light">${curr.description[currentLang]}</p>
         </div>
 
         <div class="flex items-center gap-3 pt-3">
@@ -340,7 +689,7 @@ function renderProjectViewer() {
   // Render Dots
   projectDotsContainer.innerHTML = PROJECTS.map((_, idx) => `
     <button class="h-2 rounded-full transition-all cursor-pointer ${
-      idx === activeProjectIndex ? 'bg-[#9068D1] w-6 shadow-md shadow-[#9068D1]' : 'bg-white/20 hover:bg-white/40 w-2'
+      idx === activeProjectIndex ? 'bg-white w-6 shadow-md shadow-white/30' : 'bg-white/20 hover:bg-white/40 w-2'
     }" data-dot="${idx}"></button>
   `).join('');
 
@@ -350,7 +699,8 @@ function renderProjectViewer() {
       activeProjectIndex = idx;
       renderProjectViewer();
       if (scene) {
-        const targetRatio = 0.45 + ((idx + 0.5) / PROJECTS.length) * (0.80 - 0.45);
+        const targetRatio = PROJECTS_STAGE_START +
+          ((idx + 0.5) / PROJECTS.length) * (PROJECTS_STAGE_END - PROJECTS_STAGE_START);
         scene.scrollToStage(targetRatio);
       }
     });
@@ -382,9 +732,14 @@ scene = init3DScene(canvas, {
       }
     });
 
-    // Auto-advance active project based on progress inside stage 2 (0.45 to 0.80)
-    if (p >= 0.45 && p <= 0.80) {
-      const projProgress = (p - 0.45) / (0.80 - 0.45);
+    syncPackVisibility(stageIndex);
+
+    // Auto-advance active project while scrolling the projects stage (pack dismissed)
+    if (packDismissed && p >= PROJECTS_STAGE_START) {
+      const projProgress = Math.min(
+        0.9999,
+        Math.max(0, (p - PROJECTS_STAGE_START) / (PROJECTS_STAGE_END - PROJECTS_STAGE_START))
+      );
       const targetProjIdx = Math.min(PROJECTS.length - 1, Math.floor(projProgress * PROJECTS.length));
       if (targetProjIdx !== activeProjectIndex) {
         activeProjectIndex = targetProjIdx;
@@ -399,7 +754,7 @@ scene = init3DScene(canvas, {
 });
 
 // Rail click-to-scroll
-const STAGE_RATIOS = [0.0, 0.30, 0.62, 0.95];
+const STAGE_RATIOS = [0.0, 0.40, 0.72];
 railSteps.forEach((btn, idx) => {
   btn.addEventListener('click', () => {
     const ratio = STAGE_RATIOS[idx] ?? 0;
@@ -414,4 +769,5 @@ langToggleBtn?.addEventListener('click', () => {
 
 document.addEventListener('DOMContentLoaded', () => {
   applyLanguage(currentLang);
+  setupPackInteraction();
 });

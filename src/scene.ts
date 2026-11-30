@@ -18,43 +18,43 @@ export function init3DScene(canvas: HTMLCanvasElement, ctx: SceneContext) {
   renderer.toneMappingExposure = 1.05;
 
   const scene = new THREE.Scene();
-  // Alaa's exact deep plum fog: #110616
-  scene.fog = new THREE.FogExp2(0x110616, 0.018);
+  // Neutral carbon fog
+  scene.fog = new THREE.FogExp2(0x09090b, 0.018);
 
   const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 400);
   camera.position.set(0, 0, 10);
 
   // -------------------------------------------------------------
-  // Alaa's Royal Lavender & Plum Lighting
+  // Neutral Monochrome Studio Lighting
   // -------------------------------------------------------------
-  // Ambient royal purple
-  const ambientLight = new THREE.AmbientLight(0x4a356b, 1.8);
+  // Ambient neutral light
+  const ambientLight = new THREE.AmbientLight(0xd4d4d8, 1.4);
   scene.add(ambientLight);
 
-  // Main lavender glow spotlight
-  const lavenderSpot = new THREE.SpotLight(0x9068d1, 5, 80, Math.PI / 3, 0.6, 1.2);
-  lavenderSpot.position.set(8, 16, 10);
-  scene.add(lavenderSpot);
+  // Main key spotlight
+  const keySpot = new THREE.SpotLight(0xffffff, 4.5, 80, Math.PI / 3, 0.6, 1.2);
+  keySpot.position.set(8, 16, 10);
+  scene.add(keySpot);
 
-  // Deep plum backfill light
-  const plumLight = new THREE.PointLight(0x8862c6, 3, 50);
-  plumLight.position.set(-8, -6, -15);
-  scene.add(plumLight);
+  // Cool backfill light
+  const coolFill = new THREE.PointLight(0x94a3b8, 2.5, 50);
+  coolFill.position.set(-8, -6, -15);
+  scene.add(coolFill);
 
-  const centerWarmGlow = new THREE.PointLight(0x9068d1, 2.5, 35);
-  centerWarmGlow.position.set(0, 2, -25);
-  scene.add(centerWarmGlow);
+  const centerRimGlow = new THREE.PointLight(0xe4e4e7, 2.0, 35);
+  centerRimGlow.position.set(0, 2, -25);
+  scene.add(centerRimGlow);
 
   // -------------------------------------------------------------
-  // Subtle Ethereal Lavender Stardust Particles
+  // Subtle Silver Stardust Particles
   // -------------------------------------------------------------
   const particleCount = 280;
   const particleGeo = new THREE.BufferGeometry();
   const particlePos = new Float32Array(particleCount * 3);
   const particleColors = new Float32Array(particleCount * 3);
 
-  const colorLav = new THREE.Color(0x9068d1);
-  const colorSoft = new THREE.Color(0xc8b3ec);
+  const colorBright = new THREE.Color(0xffffff);
+  const colorMuted = new THREE.Color(0xa1a1aa);
 
   for (let i = 0; i < particleCount; i++) {
     const i3 = i * 3;
@@ -62,7 +62,7 @@ export function init3DScene(canvas: HTMLCanvasElement, ctx: SceneContext) {
     particlePos[i3 + 1] = (Math.random() - 0.5) * 30;
     particlePos[i3 + 2] = -Math.random() * 160 + 10;
 
-    const c = Math.random() > 0.5 ? colorLav : colorSoft;
+    const c = Math.random() > 0.55 ? colorBright : colorMuted;
     particleColors[i3] = c.r;
     particleColors[i3 + 1] = c.g;
     particleColors[i3 + 2] = c.b;
@@ -119,10 +119,9 @@ export function init3DScene(canvas: HTMLCanvasElement, ctx: SceneContext) {
     particles.rotation.x = Math.sin(currentProgress * Math.PI) * 0.1;
 
     let stageIndex = 0;
-    if (currentProgress < 0.20) stageIndex = 0;
-    else if (currentProgress < 0.45) stageIndex = 1;
-    else if (currentProgress < 0.80) stageIndex = 2;
-    else stageIndex = 3;
+    if (currentProgress < 0.28) stageIndex = 0;
+    else if (currentProgress < 0.56) stageIndex = 1;
+    else stageIndex = 2;
 
     ctx.onProgress(currentProgress, stageIndex);
 
