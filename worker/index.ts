@@ -271,6 +271,136 @@ async function handleSnapshotIndex(url: URL): Promise<Response> {
   });
 }
 
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderProjectDetailPage(projectId: string, origin: string): Response | null {
+  const project = PROJECTS.find((p) => p.id === projectId);
+  if (!project) return null;
+
+  const canonicalUrl = `${origin}/projects/${project.id}`;
+  const ogImage = `${origin}${project.image}`;
+  const otherProjects = PROJECTS.filter((p) => p.id !== project.id);
+
+  const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtmlAttr(project.title.ar)} — Abdullah Ajaj</title>
+  <meta name="description" content="${escapeHtmlAttr(project.description.ar)}" />
+  <link rel="canonical" href="${escapeHtmlAttr(canonicalUrl)}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="${escapeHtmlAttr(project.title.en)} | Abdullah Ajaj" />
+  <meta property="og:description" content="${escapeHtmlAttr(project.description.en)}" />
+  <meta property="og:url" content="${escapeHtmlAttr(canonicalUrl)}" />
+  <meta property="og:image" content="${escapeHtmlAttr(ogImage)}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #09090b;
+      color: #f4f4f5;
+      line-height: 1.7;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 32px 20px 64px; }
+    .nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 36px; font-size: 14px; color: #a1a1aa; }
+    .nav a:hover { color: #fff; }
+    .pill { display: inline-block; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.05); font-size: 12px; font-weight: 600; }
+    h1 { font-size: clamp(28px, 4vw, 44px); margin: 14px 0 8px; line-height: 1.2; }
+    .sub { color: #d4d4d8; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; margin: 0 0 24px; }
+    .card { border: 1px solid rgba(255,255,255,0.12); background: #111114; border-radius: 20px; padding: 24px; margin-bottom: 28px; }
+    .shot { width: 100%; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12); display: block; aspect-ratio: 16/10; object-fit: cover; object-position: top; margin-bottom: 20px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+    .btn-primary { background: #fff; color: #09090b; padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+    .btn-secondary { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); color: #fff; padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 13px; }
+    .en { direction: ltr; text-align: left; color: #a1a1aa; font-size: 14px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 16px; margin-top: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 16px; }
+    .mini { display: block; border: 1px solid rgba(255,255,255,0.1); background: #111114; border-radius: 14px; padding: 16px; }
+    .mini:hover { border-color: rgba(255,255,255,0.3); }
+    .mini h3 { margin: 0 0 6px; font-size: 16px; }
+    .mini p { margin: 0; font-size: 13px; color: #a1a1aa; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <nav class="nav">
+      <a href="/">← العودة إلى معرض الأعمال</a>
+      <span>ABDULLAH AJAJ · PORTFOLIO</span>
+    </nav>
+
+    <span class="pill">LIVE SYSTEM</span>
+    <h1>${escapeHtmlAttr(project.title.ar)}</h1>
+    <p class="sub">${escapeHtmlAttr(project.subtitle.ar)}</p>
+
+    <section class="card">
+      <img class="shot" src="${escapeHtmlAttr(project.image)}" alt="${escapeHtmlAttr(project.title.ar)}" />
+      <p>${escapeHtmlAttr(project.description.ar)}</p>
+      <div class="actions">
+        ${project.liveUrl ? `<a class="btn-primary" href="${escapeHtmlAttr(project.liveUrl)}" target="_blank" rel="noopener noreferrer">زيارة المنصة</a>` : ''}
+        ${project.docsUrl ? `<a class="btn-secondary" href="${escapeHtmlAttr(project.docsUrl)}" target="_blank" rel="noopener noreferrer">التوثيق</a>` : ''}
+        <a class="btn-secondary" href="https://github.com/hoysama" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+      <div class="en">
+        <strong>${escapeHtmlAttr(project.title.en)}</strong> — ${escapeHtmlAttr(project.subtitle.en)}<br />
+        ${escapeHtmlAttr(project.description.en)}
+      </div>
+    </section>
+
+    <section>
+      <h2 style="font-size:18px;margin-bottom:8px;">مشاريع أخرى</h2>
+      <div class="grid">
+        ${otherProjects
+          .map(
+            (p) => `<a class="mini" href="/projects/${escapeHtmlAttr(p.id)}">
+          <h3>${escapeHtmlAttr(p.title.ar)}</h3>
+          <p>${escapeHtmlAttr(p.subtitle.ar)}</p>
+        </a>`
+          )
+          .join('')}
+      </div>
+    </section>
+  </main>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+    },
+  });
+}
+
+function renderSitemapXml(origin: string): Response {
+  const urls = [
+    `${origin}/`,
+    ...PROJECTS.map((p) => `${origin}/projects/${p.id}`),
+  ];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${escapeHtmlAttr(u)}</loc></url>`).join('\n')}
+</urlset>`;
+
+  return new Response(xml, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/xml; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -287,6 +417,18 @@ export default {
         headers,
       });
     };
+
+    if (url.pathname === '/sitemap.xml') {
+      return addSecurityHeaders(renderSitemapXml(url.origin));
+    }
+
+    if (url.pathname.startsWith('/projects/')) {
+      const slug = url.pathname.slice('/projects/'.length).replace(/\/+$/, '');
+      const projectPage = renderProjectDetailPage(slug, url.origin);
+      if (projectPage) {
+        return addSecurityHeaders(projectPage);
+      }
+    }
 
     if (url.pathname === '/api/snapshot' || url.pathname === '/api/snapshot/') {
       return handleSnapshotIndex(url);
