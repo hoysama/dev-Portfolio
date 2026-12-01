@@ -19,8 +19,6 @@
     "wrangler": "^4.166.0"
   },
   "dependencies": {
-    "gsap": "^3.15.1",
-    "lucide": "^1.78.0",
     "three": "^0.187.0"
   }
 }

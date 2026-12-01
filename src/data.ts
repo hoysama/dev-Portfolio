@@ -88,22 +88,3 @@ export const PROJECTS: Project[] = [
     image: '/projects/nabehapp.png',
   },
 ];
-
-export const TECH_CATEGORIES = [
-  {
-    title: { en: 'Cloudflare Ecosystem', ar: 'منظومة Cloudflare' },
-    items: ['Workers Engine', 'Durable Objects (Real-time)', 'Cloudflare D1 (SQL)', 'KV & R2 Storage', 'Turnstile & Tunnels'],
-  },
-  {
-    title: { en: 'Architecture & Backend', ar: 'المعمارية والباك إند' },
-    items: ['TypeScript / Bun Runtime', 'REST & Edge APIs', 'WebSockets Concurrency', 'Scheduled Cron Pipelines', 'Encrypted State Vaults'],
-  },
-  {
-    title: { en: 'Modern Frontend', ar: 'الواجهات الحديثة' },
-    items: ['Next.js / React', 'Tailwind CSS Architecture', 'Vite & High-Perf Bundles', 'Bilingual Responsive UI', '3D WebGL / Three.js'],
-  },
-  {
-    title: { en: 'Fintech & Bots', ar: 'الدفع والأتمتة' },
-    items: ['Moyasar Payment Gateway', 'Apple Pay & PayPal', 'Telegram Bot Platform', 'Telegram Mini Apps', 'OAuth 2.0 Providers'],
-  },
-];
