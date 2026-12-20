@@ -1,7 +1,7 @@
 <div align="center">
 
 # عبدالله عجاج — Abdullah Ajaj
-### **Full-Stack Architect**
+### **Full AI Stack Architect**
 
 [![Live Portfolio](https://img.shields.io/badge/Live_Portfolio-portfolio.nabehapp.com-9068D1?style=for-the-badge&logo=cloudflare&logoColor=white)](https://portfolio.nabehapp.com)
 [![Telegram](https://img.shields.io/badge/Telegram-@x662z-229ED9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/x662z)
@@ -32,7 +32,7 @@
 
 I specialize in transforming ambitious visions into resilient, high-performance cloud platforms and end-to-end architectures engineered for stability, velocity, and global scale on the cloud edge.
 
-* 🏛️ **Role:** Full-Stack Architect & Cloud Systems Engineer.
+* 🏛️ **Role:** Full AI Stack Architect & Cloud Systems Engineer.
 * ⚡ **Focus:** Edge-native architectures, distributed real-time state, payment gateways, and modern interactive web experiences.
 * 🌐 **Live Portfolio:** [portfolio.nabehapp.com](https://portfolio.nabehapp.com)
 
@@ -61,5 +61,5 @@ I specialize in transforming ambitious visions into resilient, high-performance 
 <br/>
 
 <div align="center">
-  <sub>© 2026 عبدالله عجاج (Abdullah Ajaj) • Full-Stack Architect</sub>
+  <sub>© 2026 عبدالله عجاج (Abdullah Ajaj) • Full AI Stack Architect</sub>
 </div>

@@ -443,7 +443,7 @@ export default {
       const payload = {
         status: 'healthy',
         architect: 'Abdullah Ajaj',
-        role: 'Full-Stack Architect',
+        role: 'Full AI Stack Architect',
         edge_datacenter: cf.colo || 'GLOBAL',
         city: cf.city || 'Edge Node',
         country: cf.country || 'Global',

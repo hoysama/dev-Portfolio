@@ -175,7 +175,7 @@ export function renderStructuredDataJsonLd(projects: Project[]): string {
         '@type': 'Person',
         name: 'Abdullah Ajaj',
         alternateName: 'عبدالله عجاج',
-        jobTitle: 'Full-Stack Architect',
+        jobTitle: 'Full AI Stack Architect',
         email: 'mailto:abdullah@nabehapp.com',
         url: 'https://portfolio.nabehapp.com',
         sameAs: [
