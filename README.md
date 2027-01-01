@@ -3,7 +3,7 @@
 # عبدالله عجاج — Abdullah Ajaj
 ### **Full AI Stack Architect**
 
-[![Live Portfolio](https://img.shields.io/badge/Live_Portfolio-portfolio.nabehapp.com-9068D1?style=for-the-badge&logo=cloudflare&logoColor=white)](https://portfolio.nabehapp.com)
+[![Live Portfolio](https://img.shields.io/badge/Live_Portfolio-portfolio.xksax.com-9068D1?style=for-the-badge&logo=cloudflare&logoColor=white)](https://portfolio.xksax.com)
 [![Telegram](https://img.shields.io/badge/Telegram-@x662z-229ED9?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/x662z)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Profile-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/abdullah-ajaj-4607b4321/)
 [![X](https://img.shields.io/badge/X-@sama__hoy-000000?style=for-the-badge&logo=x&logoColor=white)](https://x.com/sama_hoy)
@@ -24,7 +24,7 @@
 
 * 🏛️ **التخصص:** هندسة وتصميم المعماريات السحابية، والأنظمة الموزعة، والواجهات الرقمية التفاعلية الحديثة.
 * ⚡ **المنظومة:** حلول الحافة السحابية (Cloudflare Edge Ecosystem)، والأنظمة في الوقت الفعلي (Real-Time State)، والأتمتة، وبوابات الدفع الإلكترونية.
-* 🌐 **الموقع الحي:** [portfolio.nabehapp.com](https://portfolio.nabehapp.com)
+* 🌐 **الموقع الحي:** [portfolio.xksax.com](https://portfolio.xksax.com)
 
 ---
 
@@ -34,7 +34,7 @@ I specialize in transforming ambitious visions into resilient, high-performance 
 
 * 🏛️ **Role:** Full AI Stack Architect & Cloud Systems Engineer.
 * ⚡ **Focus:** Edge-native architectures, distributed real-time state, payment gateways, and modern interactive web experiences.
-* 🌐 **Live Portfolio:** [portfolio.nabehapp.com](https://portfolio.nabehapp.com)
+* 🌐 **Live Portfolio:** [portfolio.xksax.com](https://portfolio.xksax.com)
 
 ---
 
@@ -56,7 +56,7 @@ I specialize in transforming ambitious visions into resilient, high-performance 
 * 💬 **Telegram:** [@x662z](https://t.me/x662z)
 * 💼 **LinkedIn:** [linkedin.com/in/abdullah-ajaj-4607b4321](https://www.linkedin.com/in/abdullah-ajaj-4607b4321/)
 * 🪶 **X (Twitter):** [@sama_hoy](https://x.com/sama_hoy)
-* 🌐 **Website:** [portfolio.nabehapp.com](https://portfolio.nabehapp.com)
+* 🌐 **Website:** [portfolio.xksax.com](https://portfolio.xksax.com)
 
 <br/>
 
